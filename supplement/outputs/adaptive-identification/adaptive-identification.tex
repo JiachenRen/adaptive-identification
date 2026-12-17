@@ -1,0 +1,1171 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathpazo}
+\usepackage[scaled=.92]{helvet}
+\usepackage{microtype,booktabs,xcolor}
+\setlength{\textwidth}{6.35in}
+\setlength{\textheight}{8.55in}
+\setlength{\footskip}{20pt}
+\setlength{\oddsidemargin}{.075in}
+\setlength{\topmargin}{-\headheight}
+\addtolength{\topmargin}{-\headsep}
+\addtolength{\topmargin}{.05in}
+\definecolor{ink}{RGB}{32,48,86}
+\definecolor{sea}{RGB}{4,104,97}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=sea,
+ pdfauthor={Jiachen Ren},pdftitle={Adaptive Identification with Restricted Binary Questions}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\lead}[1]{\par\medskip\noindent{\bfseries #1}\enspace}
+\newcommand{\ceil}[1]{\left\lceil#1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\bits}{\{0,1\}}
+\setlength{\emergencystretch}{1.8em}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\begin{document}
+\thispagestyle{empty}
+\noindent{\sffamily\bfseries\fontsize{23}{27}\selectfont\color{ink}
+Adaptive Identification with\\Restricted Binary Questions\par}
+\vspace{9pt}
+\noindent{\color{sea}\rule{.12\textwidth}{1.5pt}}\par
+\smallskip\noindent{\sffamily\bfseries\color{ink}Jiachen Ren}\par
+\smallskip\noindent{\small Southwest Petroleum University, China\quad
+\href{https://orcid.org/0009-0003-6606-5413}{ORCID 0009-0003-6606-5413}}\par
+\medskip
+\noindent{\small\sffamily\color{sea}16 December 2026}\par
+\begin{abstract}
+How many binary questions are needed to identify one of $t$
+candidates when each question may depend on earlier answers?
+Count complementary questions once, include the constant class,
+and let $M$ be the number of classes and $D$ their binary rank
+modulo constants. We prove a worst-case upper bound of
+$\log_2 t+D-\log_2 M+O(1)$ for every separating family.
+Both leading coefficients are sharp. We apply the bound to a
+record stored unchanged with a summary. A later report places
+the record in an arbitrary affine space of dimension at most $d$.
+Saving one of the usual $d$ coordinate reads requires an affine
+summary of limiting rate one. A nonlinear summary of rate
+$(\log_2 d+O(1))/d$ suffices. With linear budget $p$ per bit,
+the optimal additional rate has exponent $pd$ for adaptive reads
+and $pd/2$ for fixed reads, to first order in base two, when
+$p\to0$ and $pd/\log_2 d\to\infty$ after the length limit.
+A separate argument allows any fixed positive fraction of the
+usual reads at total rate $O((\log_2 d)/d)$. For fixed addresses,
+the optimal total rate for saving $d^{\alpha+o(1)}$ reads is
+of order $(\log_2 d)/d$ for each fixed $0<\alpha<1$.
+At fixed $d$, linear-size nonuniform circuits suffice for both
+encoding and decoding.
+\end{abstract}
+
+\section{One missing read}
+
+Suppose a record is still on disk, bit for bit. Before seeing a
+query we may save a short summary. We then learn linear equations
+whose solutions form an affine space of dimension $d$ containing
+the record. Reading $d$ well-chosen coordinates always identifies
+it. Indeed, choose $d$ independent rows of a matrix whose columns
+are a basis of the direction space. What must we have saved to
+get by with \emph{one fewer} read?
+
+Even the case $d=2$ shows why timing matters. After seeing the
+plane we can name two coordinates whose four answer patterns
+identify its four points. If the plane is known when we prepare
+the summary, we can simply save the first answer and later read
+the second. If the plane arrives late, every linear summary of
+rank at most $n-2$ has a two-dimensional kernel subspace.
+One translate of that subspace leaves four candidates with
+identical summaries, too many for one binary read.
+
+For an arbitrary summary, put the remaining candidates in the
+rows of a matrix. A read asks for one column of the unknown row.
+We will bound the depth of a search tree in terms of the kinds
+of columns available, then use that bound in reverse to count
+the lists on which even the best tree needs too many reads.
+
+This question arose from an investigation of proofs that count
+work in a history with free reuse~\cite{Replay}. There, a proof may
+have to decide whether a particular result was already available.
+Asking for one arbitrary bit about the past can be quite powerful
+if that bit is the answer itself. Here the permitted operations are
+specified in advance. Every bit of the record remains available,
+but a read returns only the bit at the chosen address. We ask for
+the entire record, a stronger output requirement than testing a
+particular event. This formulation lets us study access without
+assumptions about a proof's update rule.
+
+We measure the price of a saved read in two ways. First we
+minimize the total length of the summary (Theorem~\ref{t:save}).
+Then we fix a budget for linear information and charge only for
+additional bits. In this second comparison, choosing the next
+address after each answer doubles the decay exponent of the
+extra rate (Theorem~\ref{t:exponent}). Finally we ask how much
+of the usual reading can be avoided. Even a fixed fraction of
+the original read budget suffices with a summary of vanishing
+rate (Theorem~\ref{t:fraction}). For fixed addresses we determine
+the order of total storage when the number saved grows as a
+sublinear power of $d$ (Theorem~\ref{t:many}).
+
+\section{Binary questions and their span}\label{sec:questions}
+
+Let $T$ be a nonempty finite set of $t$ candidates. A question is
+a function $T\to\F$, and the available questions distinguish every
+pair. An identification tree asks one available question at each
+internal vertex. Its next choice may use every preceding answer.
+Each reachable leaf must identify one candidate. Write $H$ for
+the minimum possible maximum number of questions on a root-to-leaf
+path. We count questions, with no limit on computation or on the
+description of the tree. All logarithms are binary.
+
+Complementing a question just exchanges two children. In the
+vector space of functions on $T$ modulo constants, count the
+distinct available classes together with zero. Let $M$ be this
+count and $D$ the dimension of their span. A basis identifies
+the candidate in $D$ queries, and a binary tree needs at least
+$\ceil{\log t}$. The following bound interpolates between these
+two observations.
+
+\begin{theorem}[Identification]\label{th:main}
+There is an absolute constant $C$ such that
+\[
+       H\le \min\{D,\ \log t+D-\log M+C\}.
+\]
+\end{theorem}
+
+The term $D-\log M$ is the logarithm of the reciprocal density
+within the span. For example, take the vectors of weight at most
+two in $\F^D$. Allow the first coordinate and all linear forms
+on the remaining coordinates. The origin and the unit vectors
+distinguish all the forms, so $M=2^{D-1}+1$ and the rank is $D$.
+Among the $2^{t-1}$ possible cuts on $t=1+D+\binom D2$ points
+the available fraction is exponentially small in $t$. Within
+the span it exceeds one half. Theorem~\ref{th:main} gives
+$H=2\log D+O(1)$, compared with $D$ queries for a basis.
+
+The coefficient of $\log t$ is necessary on a full cube with all
+linear forms. For the other coefficient, take $t\ge3$ singleton
+questions on $t$ points. Then $D=t-1$, $M=t+1$ and $H=t-1$,
+as an adversary can answer no until only one point remains.
+Even when $M=2^D$, rounding can cost nearly one full question.
+On $2^{D-1}+1$ points of $\F^D$ the affine span is full and
+counting leaves forces $H=D$.
+
+\lead{Which questions are allowed?}
+Katona~\cite{Katona} studied restrictions on the sizes of sets
+used as tests. L\'angi et al.~\cite[Theorems 1--3]{Langi} measure
+density among all subsets of the ground set. They seek a single
+list of tests preserving the distinctions within each block of a
+partition. The simultaneous bound in~\cite{Common} also uses a
+single list. Here we may ask different questions in the two
+branches. Even for one block, the example above shows how much
+the choice of ambient space can change the density.
+
+In the minimum-height decision tree problem, the candidates are
+distinct binary rows and the tests are columns. This is exactly
+our model. Bshouty and Makhoul~\cite[\S2.5, Lemma 5]{BM} define
+a density from the best split on each subset of rows and use
+it to lower bound depth. Our upper bound uses the number and
+rank of distinct column classes. A different objective is to
+minimize expected depth for a known distribution. Bruno and
+Vaccaro~\cite[Theorem 1]{BV} solve that optimization when all
+tests of bounded cardinality are available.
+
+\lead{Why a projection is needed.}
+For a dense family, orthogonality supplies a nearly balanced
+question. That estimate deteriorates too quickly at small density.
+Instead we study a system that is hard relative to its number of
+questions. If an available test has few translates in common with
+the family, asking it removes few questions. Extremality then
+forces its smaller child to be small. We show that this cannot
+happen for too many tests at once. The main step is to project to
+a smaller space while keeping enough distinct answer patterns.
+The proof uses neither the simultaneous separation theorem nor a
+result about replay.
+
+\section{Restriction, projection and balanced questions}
+
+Choose representatives of a basis of the question classes and
+send each point to its answer vector in $\F^D$. This map is
+injective. Each question is an affine function of the vector,
+and we can ignore its fixed offset. For the proof allow an
+arbitrary nonempty set $T$ of distinct points in a space $X$ of
+dimension $D$ and a set $B\subseteq X^*$ of $M$ forms spanning
+the dual and containing zero. The points need not affinely span
+$X$. Different forms may agree on them. This convention keeps
+the dimension of an answer hyperplane equal to $D-1$.
+
+Write $k=D-H$ and, for $g\in B$, put
+\[
+ q_g=|B\cap(B+g)|,\qquad
+ s_g=\min_{a\in\F}|\{x\in T:g(x)=a\}|.
+\]
+There are two ways to pass to a smaller system.
+
+\begin{lemma}\label{l:project}
+For each nonzero $g\in B$ there is a nonempty child on its
+answer hyperplane with depth at least $H-1$. It has $M-q_g/2$
+forms and at most $t-s_g$ points. Its value of $k$ is at most
+the original one.
+
+For $J\subseteq B$ of rank $r$, project $T$ to the distinct
+patterns of a basis of $J$, using the questions in $J$ and zero.
+The projected depth is at least $r-k$. The minority count of
+each retained question cannot increase.
+\end{lemma}
+
+\begin{proof}
+Asking $g$ first and continuing optimally proves the depth
+assertion. Translate the answer hyperplane to its direction
+space $\ker g$. Restriction of linear parts has kernel
+$\langle g\rangle$. Exactly the pairs $h,h+g$ in $B$ merge,
+with each pair counted twice by $q_g$. We count forms on the
+whole hyperplane, even if the surviving points span less.
+The images span the new dual.
+
+For the projection, every question of the pattern tree can be
+asked on the original list. Once the pattern is known, at most
+$D-r$ further available forms complete a basis and identify the
+point. Each distinct pattern had at least one original point
+on the same side of every retained test.
+\end{proof}
+
+\begin{lemma}[Dense families]\label{l:dense}
+If $\delta=M/2^D$, then $H\le\log t+1+5/\delta$.
+\end{lemma}
+\begin{proof}
+At a current list of size $t_i$ in dimension $D_i$ let $M_i$
+count the available forms. The density never decreases under
+restriction, by Lemma~\ref{l:project}. For each form take the
+mean of $(-1)^{g(x)}$ on the list. Orthogonality gives a sum of
+squared means of $2^{D_i}/t_i$ over the full dual. When
+$\delta t_i>1$, the average over the available nonzero forms
+is at most
+\[
+    \frac{2^{D_i}/t_i-1}{M_i-1}\le\frac1{\delta t_i}.
+\]
+Ask a form meeting this bound and follow a child of depth at
+least the current depth minus one. Either child has size at most
+$(t_i+\sqrt{t_i/\delta})/2$. Thus $z_i=\sqrt{\delta t_i}$ obeys
+$z_{i+1}\le(z_i+1/2)/\sqrt2$.
+
+Stop when $\delta t_i\le1$ or after
+$\max(0,\ceil{\log(\delta t)})$ steps. In the latter case
+$z_i\le1+1/(2(\sqrt2-1))<\sqrt5$, so at most $5/\delta$
+points remain in either case. A separating family identifies
+$u$ points with at most $u-1$ questions by repeatedly splitting
+a nonsingleton list. Add the number of steps already taken.
+The chosen children ensure this bounds the original optimum.
+\end{proof}
+
+We will also use a simple entropy observation. If $u$ distinct
+patterns on $r\ge1$ basis questions satisfy $\log u\ge\alpha r$,
+some basis question has minority at least $\beta u$ whenever
+$0<\beta<1/2$ and the binary entropy $h_2(\beta)<\alpha$.
+Indeed the entropy of a uniform pattern is at most the sum
+of the individual bit entropies.
+
+\section{Proof of the identification bound}\label{sec:proof}
+
+\subsection{A family with many questions per candidate}
+Set $w(k)=2^k(2-1/(k+1))$. Fix any dimension ceiling and maximize
+\[
+          R=\frac{M}{w(k)t}
+\]
+over the enlarged class of systems up to that ceiling. This is
+a finite optimization up to choice of coordinates. We will bound
+$R$ independently of the ceiling. Suppose $R>2^{64}$, and at a
+maximizer put $A=Rw(k)=M/t$. For any nonzero $g\in B$ the child
+in Lemma~\ref{l:project} has
+$M-q_g/2\le Rw(k)(t-s_g)$. Thus
+\begin{equation}\label{e:overlap}
+                 A s_g\le q_g/2.
+\end{equation}
+Every such $g$ splits the list. Otherwise the nonempty child
+has the same depth, at least half the forms, and unused depth
+$k-1$. This is impossible for $k=0$ and contradicts maximality
+for $k\ge1$, since $w(k)>2w(k-1)$.
+
+Choose a nonzero $f\in B$ of maximum overlap $Q=q_f$ and put
+$J=B\cap(B+f)$. The set $J$ contains $0,f$ and consists of
+pairs $g,g+f$. Write $r$ for its rank and $t_0$ for the number
+of distinct patterns on it. By~\eqref{e:overlap},
+$2^r\ge Q\ge2A$, so $r>64$ and $r\ge k$.
+
+\subsection{How many differences survive projection?}
+
+Consider the $2^{r-1}$ possible answer patterns on $J$ of
+vectors $v\in X$ satisfying $f(v)=1$. For each pattern choose
+a representative $v$ maximizing the size of
+$B_v=\{g\in B:g(v)=0\}$. We claim that $B_v$ spans the full
+annihilator of $v$. This is the hyperplane criterion for minimal
+codewords~\cite[Lemma 3.1]{DKKW} applied to the evaluation code
+on $B\setminus\{0\}$. Here we must justify minimality even though
+we optimize only among representatives of one pattern.
+
+If the rank of $B_v$ were below $D-1$, there would
+be a nonzero $u$ annihilated by $B_v$ and by $f$. Each pair in
+$J$ contributes exactly one member to $B_v$. Hence every form of
+$J$ vanishes on $u$. Replacing $v$ by $v+u$ preserves its pattern
+and every zero in $B_v$. Some form of $B$ takes value one on $u$,
+since $B$ spans. This form gains a zero, a contradiction.
+
+If $v\notin T+T$, projection along $\langle v\rangle$ keeps the
+points distinct. The forms $B_v$ separate their images by the
+claim. Unlike the pattern projection, this quotient retains
+every candidate and allows only questions from $B_v$. Its
+optimal depth $H_v$ is therefore at least $H$, and
+$(D-1)-H_v\le k-1$. Consequently $k\ge1$
+and the original extremal ratio implies
+\begin{equation}\label{e:lift}
+ \frac{|B_v|}{M}\le\frac{w(k-1)}{w(k)}
+        =\frac12-\frac{1}{2k(2k+1)} .
+\end{equation}
+
+At $k=0$ all chosen lifts are differences.
+For $k\ge1$ put $\eta=1/(2k(2k+1))$. A uniform vector with
+$f(v)=1$ has expected zero fraction $1/2$ on $B$. The forms
+$0$ and $f$ contribute one zero together, and every other form
+vanishes with probability $1/2$. The patterns are uniform, so
+selecting the best representative per pattern can only increase
+that mean. If a fraction $z$ strictly exceed the threshold
+in~\eqref{e:lift}, the new mean is at most $1/2-\eta+z$.
+Thus $z\ge\eta$. This is why the small correction in $w(k)$
+matters. With $2^k$ alone we would need representatives strictly
+above the mean and would have no such guarantee.
+
+Taking $\eta=1$ for $k=0$, we obtain
+\[
+              \binom{t_0}{2}\ge\eta\,2^{r-1}.
+\]
+Indeed each difference pattern counted on the right needs an
+unordered pair of distinct projected points. Since
+$1/\eta\le2r(2r+1)\le 2^{r/2}$ for $r\ge64$, we have
+$\log t_0\ge r/4$. As $h_2(1/32)<1/4$, some basis form from
+$J$ has minority at least $t_0/32$ on the projection, hence
+also on $T$. Apply~\eqref{e:overlap} to obtain
+\begin{equation}\label{e:retained}
+                         A t_0\le16Q.
+\end{equation}
+
+\subsection{Many tests with large overlap}
+
+We now need to retain both the number of forms and their ratio
+to the number of candidates. Maximize the \emph{difference}
+$m-(A/32)u$ among systems of dimension at most $r$ and unused
+depth at most $k$, with $m$ forms and $u$ points. The projection
+onto $J$ is eligible by Lemma~\ref{l:project}. Its value is
+at least $Q/2$ by~\eqref{e:retained}. Write $S$ for the form
+set at this second maximum. It satisfies
+\begin{equation}\label{e:second}
+ m\ge Q/2,\qquad m/u>A/32,\qquad
+ |S\cap(S+g)|\ge(A/16)s_g\quad(0\ne g\in S),
+\end{equation}
+where $s_g$ refers to its own candidate set. For the last
+inequality apply the child part of Lemma~\ref{l:project} to
+the difference being maximized.
+
+Suppose at least $m/2$ forms have overlap below $m/2048$.
+Project to those forms and adjoin zero. The first maximum $R$
+bounds the number $u'$ of distinct patterns from below, since
+the unused depth is at most $k$. In detail,
+\[
+             u'\ge m/(2A)\ge t_0/64,\qquad
+             \log u'\ge r/4-6\ge r/8 .
+\]
+The new dimension is at most $r$. Since $h_2(1/64)<1/8$,
+a basis chosen from the low-overlap forms includes one whose
+minority before projection is at least $u'/64\ge m/(128A)$.
+By~\eqref{e:second} its overlap before projection is at least
+$m/2048$, a contradiction. The argument uses no comparison
+between overlaps before and after projection.
+
+\subsection{A dense family in a smaller space}
+
+We recall the two additive results used here. For a finite set
+$S$ of size $m$ in a binary vector space, its additive energy
+is $\sum_g |S\cap(S+g)|^2$, summed over the ambient space.
+If this is at least $m^3/K$, the theorem of Reiher and
+Schoen~\cite[Theorem 1.2]{RS}, with parameter $1/4$, gives
+$S'\subseteq S$ of size at least $3m/(4\sqrt K)$ with
+$|S'+S'|\le 2^{51}K^4|S'|$. By the theorem of Gowers, Green,
+Manners and Tao~\cite[Theorem 1.2]{GGMT}, at most
+$L=2(2^{51}K^4)^{12}$ cosets of a common subspace of size
+at most $|S'|$ cover $S'$. Only a constant is needed here.
+Liao~\cite{Liao} and Song and Yue~\cite[Theorem 4.21]{SY} give
+smaller covering exponents.
+
+The preceding subsection gives the energy hypothesis with
+$K=2\cdot2048^2$, since at least $m/2$ terms contribute
+$(m/2048)^2$ or more. A coset contains at least $|S'|/L$ members
+of $S'$. The linear span of these members lies in the union
+of that coset and its underlying subspace. Project the second
+system to these members, adjoining zero. Its dimension $j$ and
+density $\delta'$ therefore satisfy
+\[
+           \frac{3m}{4\sqrt K L}\le 2^j\le 2|S'|,
+           \qquad \delta'\ge\frac{1}{2L}.
+\]
+Its depth is at least $j-k$ by Lemma~\ref{l:project} and at most
+$\log u+1+10L$ by Lemma~\ref{l:dense}. Combining the two bounds
+with~\eqref{e:second} gives
+\[
+       R\le A/2^k < \frac{32m}{2^k u}
+             \le \frac{128\sqrt K L}{3}\,2^{1+10L}.
+\]
+This bound is absolute. Since $w(k)<2^{k+1}$, every system
+satisfies $M\le 2^{C}t\,2^{D-H}$ for an absolute $C$.
+This proves Theorem~\ref{th:main}.
+
+\section{Recovery after a late affine report}\label{sec:app}
+
+Fix $1\le b\le d\le n$ and choose a summary $\sigma:\F^n\to\bits^r$
+before seeing the report. For every record $x$ and every affine
+flat $P$ of dimension at most $d$ containing $x$, the decoder
+receives $P$ and $z=\sigma(x)$ for free. It must recover $x$ exactly
+using at most $d-b$ coordinate reads. Each address may depend on
+$P,z$ and all previous replies. Taking $b=1$ gives the opening question.
+
+The coordinates separate the list $T=P\cap\sigma^{-1}(z)$.
+Their rank modulo constants equals its affine dimension. Indeed,
+their linear parts span the dual of the direction space of the
+affine hull, and any linear form constant on $T$ vanishes on
+all differences and hence on that space.
+
+This separation of stored data from free auxiliary information
+also occurs in the query-with-sketch model of Garg et al.~\cite{Query}.
+They study approximate matrix powering. Here a truthful report
+restricts the input, and the output must reproduce it exactly.
+
+\lead{Why list size alone loses information.}
+Subspace evasive sets control the cardinality of intersections
+with affine spaces~\cite[\S1]{BC}. An arbitrary list of size $t$
+can always be identified in $t-1$ reads. For one saved read it
+would thus suffice to keep every list of size at most $d$. But
+any $d+1$ records lie in a flat of dimension at most $d$. Such
+a requirement would force every summary class to have size at
+most $d$, costing at least $n-\log d$ bits.
+
+Even at the same size and affine dimension, lists can behave
+differently. The four records $0000,1000,0100,0010$ require
+three reads, since each informative first read isolates one record.
+Replace the last bit by the sum of the first two bits in each record.
+The affine dimension stays three. Asking the new coordinate
+splits the list in half, so two reads suffice. The theorem
+below counts lists by the tests that actually occur in them.
+
+\begin{proposition}[Affine summaries]\label{p:affine}
+For $b=1$ the smallest affine summary has $n-d+1$ bits.
+The lower bound holds even if the record is rewritten in advance
+as an arbitrary binary array.
+\end{proposition}
+\begin{proof}
+If the linear part of the summary has nullity at least $d$,
+a single fiber contains a $d$-flat. Report this flat. There
+are $2^d$ possible records and at most $2^{d-1}$ answer strings,
+even with adaptive probes. Conversely, save $n-d+1$ coordinates
+and read the remaining $d-1$ on the original tape.
+\end{proof}
+
+\begin{theorem}[Saving several reads]\label{t:save}
+Allow $\floor{pn}$ linear summary bits, $0\le p\le1$, and let
+$a_n$ be the least number of additional arbitrary bits sufficient
+on the original tape. There is an absolute $C'$ such that for
+every fixed $d,b,p$,
+\[
+ \limsup_{n\to\infty}\frac{a_n}{n}
+ \le\min\left\{1,\
+   \max_{d-b+2\le t\le 2^d}
+       \frac{(\log t+C'+b-1-pd)_+}{t-1}\right\},
+ \qquad z_+=\max(z,0).
+\]
+For a suitable $p$ the total limiting upper rate is at most
+\[
+            \min\{1,(\log d+b+O(1))/d\}.
+\]
+\end{theorem}
+
+\begin{proof}
+Call a set $T$ bad if it has affine dimension $D\le d$ and
+its coordinate questions require depth $H\ge d-b+1$. A bad set
+has $t\ge d-b+2$ points since $t-1$ questions always suffice.
+It also has $D\ge H$. A summary works exactly when no bad set
+is monochromatic. In one direction every failed candidate list
+is such a set. In the other, the affine hull of a monochromatic
+bad set is a legitimate report, and even identification restricted
+to that set is too hard.
+
+Fix $D,t$ and list each bad set in lexicographic order as the
+rows of a $t$-by-$n$ binary matrix. By Theorem~\ref{th:main} at most
+$2^C t\,2^{D-d+b-1}$ different coordinate classes occur.
+Each class has at most two orientations. The set of distinct
+columns is a subset of $\F^t$, so there are at most $2^{2^t}$
+choices of this alphabet. Once it is chosen, the ordered sequence
+of $n$ columns specifies both the list and its affine hull. Hence
+the number of bad sets with these parameters is at most
+\[
+         2^{2^t}\bigl(2^{C+1}t\,2^{D-d+b-1}\bigr)^n .
+\]
+The prefactor is independent of $n$ because $t\le2^d$ and $d$
+is fixed in the length limit.
+
+Sample the linear forms and one $a$-bit color per record,
+all uniformly and independently.
+For a fixed set of dimension $D$, agreement on the linear
+bits costs probability $2^{-D\floor{pn}}$ because they must
+annihilate its direction space. Agreement on the colors costs
+$2^{-a(t-1)}$ since the first color is free. With $C'=C+1$,
+the exponent per record coordinate
+before the color term is bounded, up to $O_d(1/n)$, by
+\[
+    \log t+C'+b-1-pd+(1-p)(D-d)
+       \le \log t+C'+b-1-pd .
+\]
+Write $\rho$ for the maximum in the theorem and set
+$a=\ceil{n(\rho+\varepsilon)}$ for any fixed $\varepsilon>0$.
+The expected number of monochromatic bad sets for each $D,t$
+is at most $2^{-n\varepsilon(t-1)+O_d(1)}$, including the rounding
+of $pn$. Since $t\ge2$, the sum over all $D,t$ tends to zero.
+Thus one choice works for all records and reports.
+Let $\varepsilon$ tend to zero. Storing the record directly supplies
+the other bound.
+
+Finally set $pd=\log d+b-1$ when this is at most $d$. The numerator
+is then $(\log(t/d)+C')_+$. Whenever it is positive,
+$t/d\ge 2^{-C'}$ and $t-1\ge t/2$. Since
+$(\log y+C')_+/y$ is bounded for $y>0$, the extra rate is $O(1/d)$.
+If the chosen linear budget exceeds $n$, store the record.
+\end{proof}
+
+For one saved read, let the length grow first and then increase $d$.
+Proposition~\ref{p:affine} gives limiting rate one for every fixed
+$d$. Theorem~\ref{t:save} gives an upper rate tending to zero for
+general summaries. Both decoders see precisely the same kind of
+report. The nonlinear coloring can break up many possible hard
+lists simultaneously, whereas a linear kernel supplies a whole
+flat on which nothing has been learned.
+
+\section{How much does adaptivity save?}\label{sec:fixed}
+
+Keep the linear budget fixed and save one read. A \emph{fixed}
+decoder can use the report and the summary to select its addresses,
+but it chooses all of them before seeing the first answer. Write
+$A_d^-(p),A_d^+(p)$ for the lower and upper limits of $a_n/n$
+in Theorem~\ref{t:save} with $b=1$, and $F_d^-(p),F_d^+(p)$ for
+the corresponding limits with fixed addresses. The linear forms
+and the extra bits can be designed jointly in each model. No
+assumption of independence is imposed on a competing summary.
+
+\begin{theorem}[Cost of fixing the addresses]\label{t:exponent}
+Take the length limits first. If $p=p(d)\to0$ and
+$s=pd$ satisfies $s/\log d\to\infty$, then
+\[
+    A_d^\pm(p)=2^{-(1+o(1))s},\qquad
+    F_d^\pm(p)=2^{-(1/2+o(1))s}.
+\]
+Already at $pd=c\log d$ for any fixed $c>2$,
+$A_d^+(p)/F_d^-(p)=O_c(d^{1-c/2})$.
+\end{theorem}
+
+For example, at $p=1/\sqrt d$ the ratio between the fixed and
+adaptive extra rates is $2^{(1/2+o(1))\sqrt d}$. Adding back
+the common $p$ makes both total rates asymptotic to $1/\sqrt d$.
+
+\subsection{Counting lists for fixed addresses}
+
+Put $b=1$ in Theorem~\ref{t:save}. Using $t-1\ge t/2$ and the
+boundedness of $(\log y+C')_+/y$ with $y=t/2^s$ gives
+$A_d^+(p)=O(2^{-s})$. For fixed addresses the analogous counting
+argument needs a quadratic bound in place of the linear bound
+on the number of column classes.
+
+\begin{lemma}\label{l:fixed}
+If a list of $t$ points of affine dimension $d$ cannot be
+distinguished by $d-1$ fixed coordinates, at most $\binom t2$
+distinct nonconstant coordinate classes occur.
+\end{lemma}
+\begin{proof}
+The bound also follows from the classical inequality between
+the numbers of points and spanned hyperplanes
+\cite{HW,DKKW}. Here is a direct argument. Let $B$ be the
+distinct nonzero linear parts on the direction space and take a
+uniform direction $q$. For each $f\in B$ with $f(q)=1$, choose
+a maximal independent subset of $\{g\in B:g(q)=0\}$, add $f$
+and complete to a basis from $B$. Ask all but $f$.
+An indistinguishable pair exists. It differs on $f$ and agrees
+on every available form vanishing on $q$.
+
+For a pair $e$ let $B_e$ be the forms distinguishing it and
+$r_e$ their rank. To witness any $f$, the pair requires
+$g(q)=1$ for all $g\in B_e$. This event has probability $2^{-r_e}$
+since the pair's difference is a solution. Also $|B_e|\le
+2^{r_e-1}$ by evaluation at that difference. Counting possible
+witnesses with multiplicity and taking expectations gives
+$|B|/2\le\sum_e |B_e|2^{-r_e}\le\binom t2/2$.
+\end{proof}
+
+Failure on a report of dimension at most $d$ requires affine
+dimension exactly $d$, since a basis suffices on smaller spans.
+The oriented alphabet now has size at most $2+2\binom t2\le t^2$.
+The same random choice as in Theorem~\ref{t:save} gives
+\[
+ F_d^+(p)\le\max_{d+1\le t\le2^d}
+          \frac{(2\log t-s)_+}{t-1}=O(2^{-s/2}),
+\]
+using $y=t/2^{s/2}$.
+
+\subsection{One flat through the center or two}
+
+A fixed list of addresses must distinguish every pair on the
+list. Along the path of one particular record an adaptive tree
+need only distinguish that record from the others. This difference
+explains the two exponents.
+
+\begin{lemma}\label{l:flats}
+Let $E\subseteq\F^m$ and $j\ge1$. Points of $E$ lying on no
+affine $j$-flat in $E$ occupy at most a fraction $2^{(j-m)/2^j}$
+of the ambient space. Points of $E$ lying on no two such flats
+whose directions meet only at zero occupy at most
+$2^{(2j-m)/2^j}$.
+\end{lemma}
+\begin{proof}
+Let $U$ be the exceptional set in either assertion, of density
+$\alpha$. A uniform origin and $j$ independent uniform direction
+draws generate a cube lying wholly in $U$ with probability at least
+$\alpha^{2^j}$. Here the draws may be linearly dependent.
+Indeed, conditioning on the last direction $v$ reduces the count
+to cubes in $U\cap(U+v)$. Its average density is $\alpha^2$,
+so induction from dimension zero and Jensen's inequality suffice.
+
+In the first case success requires some nontrivial combination
+of the draws to vanish. In the second case, for each origin in
+$U$, fix the direction space $W$ of one available $j$-flat
+through that point, taking $W=\{0\}$ if there is none.
+Some nontrivial combination must belong to $W$, or the cube
+would supply the missing flat. Each such combination is uniform
+conditional on the origin. Union bounds give $2^{j-m}$ and
+$2^{2j-m}$ respectively as upper bounds on success. Take
+$2^j$-th roots.
+\end{proof}
+
+\begin{proof}[Completion of the proof of Theorem~\ref{t:exponent}]
+Choose an integer $1\le a\le d$ with $p<1/a$. Put
+$D_0=\ceil{d/a}$ and $j=\ceil{D_0/2}$. We show
+\begin{equation}\label{e:blocks}
+ A_d^-(p)\ge (1/a-p)2^{-D_0},\qquad
+ F_d^-(p)\ge (1/a-p)2^{-j}.
+\end{equation}
+Divide the tape into $a$ disjoint blocks of lengths at least
+$\floor{n/a}$. Changes supported in any given block and killed
+by the linear summary form a space of dimension at least
+$m=\floor{n/a}-\floor{pn}$. On each coset apply
+Lemma~\ref{l:flats} separately to each of the at most $2^r$
+classes of the extra $r$ bits.
+
+For fixed addresses, a fraction at most $2^{r+(2j-m)/2^j}$ of all
+records lack the two flats in their own class for a given block.
+If $a$ times this bound is less than one, there is a single center
+$x$ with suitable flats in every block. Take positive integers
+$d_i$ differing by at most one and summing to $d$, one per block.
+At $x$ choose subspaces of the two directions of dimensions
+$\floor{d_i/2}$ and $\ceil{d_i/2}$. Write $V_i$ for their direct sum.
+Report $x+\bigoplus_i V_i$. The common summary class need contain
+only the individual flats through $x$. Every nonzero vector in $V_i$
+is a difference of two candidates on those flats. The fixed
+coordinates in block $i$ must therefore be injective on $V_i$,
+requiring at least $d_i$ reads. This contradicts the read budget.
+Thus $r\ge(m-2j)/2^j-\log a$.
+
+For adaptive addresses take one $D_0$-flat per block, and inside it
+a $d_i$-flat through the same center. Now every difference in $V_i$
+can be realized against $x$ itself. The reads on the path of $x$
+must distinguish $x$ from all those alternatives, again requiring
+$d_i$ reads in that block. This gives $r\ge(m-D_0)/2^{D_0}-\log a$.
+Divide by $n$ and pass to lower limits to obtain~\eqref{e:blocks}.
+
+In both regimes take $a=\floor{d/(s+2)}$ for sufficiently large $d$.
+Then $1/a-p\ge2/d$ and $D_0=s+O(1+s^2/d)$. In the first regime
+the additive loss in the exponents, including $\log d$, is $o(s)$.
+In the second, $j=(c/2)\log d+O(1)$, giving
+$F_d^-(p)=\Omega_c(d^{-1-c/2})$ against $A_d^+(p)=O(d^{-c})$.
+\end{proof}
+
+\section{Saving a fixed fraction of the reads}\label{sec:fraction}
+
+Theorem~\ref{t:save} becomes expensive when the number of saved
+reads is proportional to $d$. We now use a different feature of
+the random coloring. Every subset of a surviving list must display
+many distinct columns. Repeated row bases turn this diversity
+into a lower bound on the best split at every stage.
+
+\begin{theorem}[A fractional read budget]\label{t:fraction}
+Let $4\le h<d$ be the number of allowed adaptive reads. Put
+$R=d+1$ and $L=1+\ceil{\log R}$. For any integer $3\le T<h$,
+the limiting upper total summary rate on the original tape is
+at most
+\[
+    \min\left\{1,\ \frac{4RL/(h-T)+4}{T-2}\right\}.
+\]
+In particular, as $h$ grows the rate is at most
+$(16+o(1))d\log d/h^2$. For any fixed $\lambda\in(0,1)$,
+$\floor{\lambda d}$ reads suffice at rate $O_\lambda((\log d)/d)$.
+\end{theorem}
+
+For a set $U$ of records write $C(U)$ for the number of distinct
+coordinate columns on $U$, counting the two orientations separately
+when both occur. The following argument applies to any nonempty
+family of binary questions.
+
+\begin{lemma}[Repeated bases]\label{l:bases}
+Suppose the answer matrix on $t$ candidates has rank at most $R$
+after adjoining a column of ones. Write $m$ for the largest
+minority size of a question. For any integer $r\ge1$ with
+$(r-1)R<t$, some subset $U$ of size at least $t-(r-1)R$ satisfies
+\[
+              Lm\ge r(\log C(U)-2).
+\]
+\end{lemma}
+\begin{proof}
+Take a basis of the augmented rows and remove its candidates.
+Repeat until $r-1$ bases have been removed. Let $U$ be the
+remainder and take one last basis there. The bases are disjoint.
+Each spans the rows of $U$, even if the ranks decrease.
+
+Choose one representative of each oriented column on $U$ and
+select a representative uniformly. Complement its answers if
+needed to put the minority on the one side on the \emph{entire}
+$t$-point list, with a fixed rule for ties. For any one basis
+encode the complement flag, then the positions of the resulting
+ones in increasing order. Each position costs a continuation bit
+and $\ceil{\log R}$ address bits. End with one stop bit. This is
+a prefix code. The original answers on that basis determine the
+column on $U$. Thus $\log C(U)$ is at most two plus $L$ times
+the expected number of encoded positions. Across all $r$ bases
+each representative uses at most $m$ positions. Summing proves
+the lemma.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{t:fraction}]
+Let $k=h-T$ and $\nu=(4RL/k+4)/(T-2)$. Assume $\nu<1$.
+Use independent uniform colors of $\ceil{n(\nu+\varepsilon)}$
+bits for any fixed $\varepsilon>0$. With positive probability,
+for all sufficiently large $n$, every monochromatic $U$ with
+$2\le u=|U|\le2^d$ satisfies
+\begin{equation}\label{e:color}
+                        \log C(U)>\nu(u-1).
+\end{equation}
+Indeed, with $K=\floor{2^{\nu(u-1)}}$ the alphabet count from
+Theorem~\ref{t:save} bounds the number of exceptional lists before
+coloring by $2^{2^u}K^n$. The probability of agreement costs at
+most $2^{-n(\nu+\varepsilon)(u-1)}$ per list. Sum over the
+finitely many sizes. This property holds before any report arrives.
+
+A current list of size $t>T$ lies in the reported flat, so its
+augmented row rank is at most $R$. Use Lemma~\ref{l:bases} with
+$r=\ceil{t/(2R)}$. Then $|U|>t/2$ and $U$ is monochromatic.
+By~\eqref{e:color} the largest minority satisfies
+\[
+ m\ge\frac{t}{2RL}\bigl[\nu(t/2-1)-2\bigr]
+   \ge\frac{t^2}{Tk}.
+\]
+For the last step, $(\nu(t/2-1)-2)/t$ is increasing in $t$
+and equals $2RL/(Tk)$ at $T$. Ask a question attaining $m$.
+If the next list has size $t'>0$, then $t'\le t-m$, so
+$1/t'-1/t\ge m/t^2\ge1/(Tk)$. After at most $k$ such questions
+the list has size at most $T$. At most $T-1$ more questions
+suffice. Let $\varepsilon$ decrease to zero. Storing the whole
+record covers $\nu\ge1$. Finally take $T=\floor{h/2}$ for
+large $h$ to obtain the asymptotic estimate.
+\end{proof}
+
+\lead{What the two arguments measure.}
+Theorem~\ref{th:main} converts the \emph{total} number of
+questions into a bound on an optimal tree. In
+Theorem~\ref{t:fraction}, the encoder also controls what happens
+to the number of questions on \emph{every surviving subset}.
+This additional property allows a greedy rule. For example, one
+can keep only half the usual reads while the summary still
+occupies a vanishing fraction of the record.
+
+\section{When several addresses must be fixed}\label{sec:many}
+
+We return to total storage. If the decoder saves a polynomial
+number of reads and fixes its addresses before the first reply,
+the logarithm in the storage rate is necessary. We can also
+attain this order. Here the lower bound uses several centers,
+whereas the upper bound counts the frequencies of the columns.
+
+\begin{theorem}[Several saved fixed reads]\label{t:many}
+Let $b=d^{\alpha+o(1)}$ for a fixed $0<\alpha<1$, and allow
+$h=d-b$ fixed reads. Write $B^-,B^+$ for the lower and upper
+limits, as $n\to\infty$, of the minimum total summary rate on the
+original tape. Then
+\[
+ \left(\frac{\alpha}{2}-o(1)\right)\frac{\log d}{d}
+ \le B^-\le B^+\le
+ (2+2\alpha+o(1))\frac{\log d}{d}.
+\]
+The lower bound permits arbitrary rewriting into $n$ binary cells.
+The upper bound is $O((\log d)/d)$ throughout
+$1\le b=O(d/(\log d)^3)$.
+\end{theorem}
+
+\subsection{Disjoint changes at several centers}
+
+Let $s=h+1$, $g=\min(b,s)$ and $q=\ceil{s/g}$. For any integer
+$a\ge1$ with $u=\floor{(n-2as)/q}\ge a$ we claim that the number
+$r$ of summary bits satisfies
+\[
+                  r\ge\log\binom ua-\log q .
+\]
+In a largest summary class there are at least $2^{n-r}$ distinct
+stored words, each labeled by its original record. Indeed, two
+records that coincide in both summary and storage would be
+indistinguishable on the line joining them.
+
+Suppose $\binom ua>q2^r$. We construct $s$ pairs with mutually
+disjoint nonempty supports of their storage differences. Group
+the pairs into $g$ stars with at most $q$ pairs each, sharing
+a center within each star. For the next star freeze all positions
+used in earlier differences, taking a largest slice. If $N$ positions
+remain free, at least $2^{N-r}$ words remain. Each earlier pair
+used at most $2a$ positions, so $N\ge qu$.
+
+Give each desired pair in the star its own group of $u$ free
+positions. For a group, sort all pairs of a remaining word and a
+weight-$a$ mask on the group by their sum in $\F^N$. At most $2^N$
+pairs are alone in their bucket. Thus at most $2^N/\binom ua$
+words have no mask with a partner. Summing over the groups leaves
+a center with a partner in each. Each partner is distinct from the
+center and differs only within its group, in at most $2a$ places.
+We may choose a new center for the next star.
+
+The at most $s+g$ original records used have affine dimension
+at most $s+g-1\le d$. Report their affine hull. All $s$ pairs
+must be distinguished by the same $h$ positions, which is impossible.
+This proves the claim. For large $g$ set $\eta=1/\sqrt{\log g}$
+and $a=\floor{(1-\eta)n/(2s)}$. Then $u/a$ tends to
+$2\eta s/(q(1-\eta))\ge\eta g/(1-\eta)$. Using
+$\binom ua\ge(u/a)^a$ gives a lower rate of
+$(1-o(1))(\log g)/(2s)$, as required. With adaptive reads,
+different centers can follow different paths.
+
+\subsection{The entropy of a hard list}
+
+For a binary linear space $V\le\F^n$, let $\mathcal H(V)$ be
+the entropy of the column of a basis matrix at a uniform tape
+position, with the basis vectors as rows. Changes of basis merely
+rename the columns. Passing to a subspace cannot increase this
+entropy. For a list of $t$ records let $V$ be the direction space
+of its affine hull and $S$ its set of nonzero pair differences.
+Fixed separation means hitting every support in $S$, as in
+Distinct Vectors~\cite[proof of Theorem 13]{Froese}. Assume that
+$h$ positions do not suffice, $1\le h<d$. Thus $h<D=\dim V\le d$.
+Put $m=|S|\le\binom t2$, $L=\ceil{\log(m+2)}$ and
+$\ell=1+\ceil{\log d}$.
+
+\lead{Light independent rows.}
+Choose $h$ independent members of $S$ successively. At step $i$
+weight each position by $2^w$, where $w$ counts the ones there in
+the first $i-1$ rows. Put $j=h-i+1$. Some member outside their
+span has support of normalized weight at most $L/j$. Otherwise
+$j$ independent samples according to these weights would miss
+some such support with probability at most $m\exp(-L)<1$.
+Another $i-1$ positions separate the old span, a contradiction.
+
+Choosing this row increases the sum of weights by a factor at
+most $1+L/j$. For $1\le J\le h$ take the first $r=h-J+1$ rows,
+of span $E$. Their column weight $W$ at a uniform position satisfies
+\begin{equation}\label{e:moment}
+  \log\E 2^W\le\sum_{j=J}^h\log(1+L/j)
+       \le K_J:=2L(1+\log(h/J)).
+\end{equation}
+The prefix code in Lemma~\ref{l:bases}, without a complement
+flag, costs $1+\ell W$ bits. For $J=1$, Jensen's inequality
+and completion to a basis give
+$\mathcal H(V)\le D-h+1+\ell K_1$.
+
+\lead{Deleting positions without losing required pairs.}
+We need a stronger estimate on a subspace. Sparsification can
+control low-weight codewords after coordinate deletion
+\cite[Theorem 2.2]{KPS}. Here we must keep every prescribed
+difference nonzero and charge the entropy on the deleted positions.
+
+In the current code call a nonzero word minimal if its support
+contains no smaller nonempty support of a codeword. Whenever
+a minimal word outside the current prescribed set has weight
+at most $L^2 n/J$, delete its support, projecting both the code
+and the prescribed set. The kernel consists of zero and that word,
+by minimality over the binary alphabet. No required word vanishes.
+Required words can merge, but a hitting set after deletion works
+before deletion. Each step drops the dimension by one and leaves
+it at least $h+1$. Thus the deleted fraction $p_0$ is at most
+$\epsilon=\min\{1,(b-1)L^2/J\}$.
+
+Write $\pi:V\to V'$ for the final projection, $S'=\pi(S)$ and
+$Z$ for the span of words in $S'$ of weight at most $Ln/J$.
+We have $\dim Z\ge r$. Indeed, $J$ samples of original positions,
+ignoring deleted ones, can hit every heavier word by the same
+union bound. If $\dim Z\le h-J$, a basis finishes the job.
+
+\lead{Few columns survive on the light span.}
+Take a basis of $Z$ from the light words. Any sum of at most $L$
+basis vectors has weight at most $L^2 n/J$. Split its support into
+disjoint minimal supports by successively subtracting a minimal
+subword. Each piece belongs to $S'$ by the stopping rule. The
+binary sum is therefore a real sum of these indicators as well.
+
+Suppose $m+2$ distinct columns occur on this basis. On these
+points, every monomial of degree at most $L$ lies in the real
+span of the constant function and the rows of $S'$. Indeed,
+the parity of any nonempty set $I$ of at most $L$ rows is
+$(1-\prod_{i\in I}(1-2X_i))/2$. Its highest-degree coefficient
+is nonzero, so induction gives the assertion. This span has
+dimension at most $m+1$. Yet any function on $N$ distinct binary
+points is interpolated in degree at most $\floor{\log N}$.
+For $N>1$ split on a nonconstant bit, interpolate on the larger
+side, then correct the residual on the smaller side using its
+indicator times an interpolant there. The smaller side has at
+most $N/2$ points. Starting at $N=1$ proves the claim and yields
+a contradiction at $N=m+2$.
+
+\lead{Paying for deleted positions.}
+Take $U=E\cap\pi^{-1}(Z)$, of dimension at least $2r-d$.
+The column on $U$ is determined by that on $Z$ at a surviving
+position and by that on $E$ at a deleted position. In the latter
+case~\eqref{e:moment} gives
+$\E[W\mid\text{deleted}]\le K_J+\log(1/p_0)$ when $p_0>0$.
+Charge one bit for which case applies, and use the prefix code
+on deleted positions. Since $x\log(e/x)$ increases on $[0,1]$,
+\begin{equation}\label{e:restore}
+ \mathcal H(U)\le 1+\log(m+1)+
+   \epsilon\big[1+\ell(K_J+\log(e/\epsilon))\big].
+\end{equation}
+The last term is zero at $\epsilon=0$. This argument allows
+arbitrary dependence between the deletions and the column weights.
+
+\subsection{A single summary for all reports}
+
+There are at most $(n+1)^{2^q}2^{An}$ binary $q$-by-$n$ matrices
+of empirical column entropy at most $A$. The first factor counts
+possible histograms. Under independent sampling from its own
+histogram each such matrix has probability at least $2^{-An}$.
+For fixed $d$ we only use $q\le2^d$.
+
+Give each record an independent uniform color of $\ceil{n/d}$
+bits. A hard list has column entropy at most $1+\mathcal H(V)$,
+since the first record and the direction columns determine all
+rows once their affine coefficients are fixed. Our $J=1$ bound
+makes this at most $b+O(\ell^2\log t)$ with an absolute constant.
+Set $T=\ceil{C d(b+\ell^3)}$ with a sufficiently large absolute
+$C$. For $t\ge T$ this entropy bound is strictly less than
+$(t-1)/d$, first at $T$ since $\log T=O(\ell)$, then by
+monotonicity of $(\log t)/(t-1)$. The histogram count and the
+agreement probability $2^{-(t-1)\ceil{n/d}}$ thus exclude all
+monochromatic hard lists of size at least $T$ with probability
+tending to one. There are only finitely many sizes for fixed $d$.
+
+For smaller lists choose $J=\floor{\eta d}$ for fixed
+$0<\eta<1/2$. For large $d$, $R=2(h-J+1)-d>0$ and
+$R/d\to1-2\eta$. Equation~\eqref{e:restore} gives an $R$-dimensional
+subspace of column entropy at most $A$, using the right side
+with $m$ replaced by $T^2$. Uniform independent linear summary
+bits of any rate greater than $A/R$ exclude all these subspaces
+from their kernel with probability tending to one. Indeed, each
+bit kills a given basis with probability $2^{-R}$ and the
+histogram bound applies with $q=R$. Agreement on a hard list
+would kill that basis. Both choices therefore work simultaneously
+at limiting upper total rate at most $1/d+A/R$.
+
+For $b=O(d/(\log d)^3)$, we have $L,K_J=O_\eta(\log d)$ and
+$\epsilon=O_\eta(1/\log d)$, so $A=O_\eta(\log d)$. For
+$b=d^{\alpha+o(1)}$ the entire term multiplied by $\epsilon$
+is $o(1)$ and $\log T=(1+\alpha+o(1))\log d$. Letting $\eta$
+decrease to zero after the dimension limit proves
+Theorem~\ref{t:many}. \hfill$\square$
+
+\section{Computing the summary and the addresses}\label{sec:compute}
+
+An independent table of colors has one entry per record. The
+proofs need independence only on small lists. This distinction
+lets us charge for computing the summary and for choosing the
+addresses without storing the table.
+
+\begin{corollary}\label{c:compute}
+Fix $d$. The upper rates on the original tape in
+Theorems~\ref{t:save}, \ref{t:exponent}, \ref{t:fraction}
+and~\ref{t:many} are attainable with arbitrarily small positive
+rate slack by nonuniform bounded fan-in Boolean circuits of size
+$O_d(n)$ for both encoding and decoding. The report supplies an
+origin and a basis of directions, padded to $d$ rows with the
+dimension specified. Addressed reads are charged separately.
+\end{corollary}
+\begin{proof}
+Apply Brehm, Ishai and Resch~\cite[Theorems 4.3 and 4.6]{BIR}
+over $\F$, with input and output lengths $n$, keeping only the
+outputs needed. For colors take $2^d$-wise independence on
+distinct records. For the linear part take an independent random
+linear map whose values on any $d$ linearly independent inputs
+are jointly uniform. Shorter tuples extend to full ones. Thus
+the probabilities of agreement on any list used above and of
+annihilating any specified direction basis are unchanged. This
+includes the subspaces counted after~\eqref{e:restore}. The
+union bounds still apply. Both circuits have linear size at
+fixed $d$. Fix one successful choice of their random bits.
+
+Enumerate the at most $2^d$ records of the reported flat and
+evaluate the encoder on each to mark the surviving list.
+For every coordinate form its column on this enumeration.
+There are at most $2^{d+1}$ possible types, since the bit is
+affine in the parameters. For each type retain its presence
+and the first address where it occurs. A balanced binary tree
+can select this address in linear size. At height $i$, each of
+$O(n/2^i)$ nodes combines a presence flag and $O(i)$ index bits
+from each child, costing $O(i)$ gates per node.
+
+The surviving parameter set and present types now have description
+length bounded in terms of $d$ alone. A finite table chooses a
+valid fixed tuple or adaptive decision tree on these types.
+Routing actual addresses to the read ports, following at most
+$d$ answers and selecting the output record costs $O_d(n)$ gates.
+This counts all stages of the decoder.
+\end{proof}
+
+The constants can grow very rapidly with $d$. The choice of wiring
+and random bits is an existence argument. It gives no comparable
+bound on the cost of finding or certifying a good design.
+
+\newpage
+\lead{Verification.}
+The supplement includes Lean proofs of finite steps in the
+arguments. They cover the simulation of projected trees, the
+maximizing-lift argument, the count of crossing differences from
+the mean and threshold bounds, the energy estimate, alphabet
+counting, the cost of disjoint blocks, the greedy depth bound and
+the effect of deleting a minimal support.
+The proofs of the full theorems are given here. In particular the
+additive results, entropy and probability estimates, geometric
+specializations, circuit construction and asymptotic arguments remain outside the
+formalization. The accompanying Python program checks the two
+projections on 23,460 systems in dimension three, the column
+count on all nonempty lists of three- and four-bit records,
+and small instances of the block, repeated-basis and deletion arguments.
+
+
+\section{What the bounds leave open}
+
+\lead{The price of deciding which question comes next.}
+The proof gives an absolute additive constant, with a very large
+value inherited from the density argument. What is the least valid
+constant? A second issue is how to find a good tree when the
+questions are given succinctly. Our proof optimizes over finite
+systems and supplies no efficient procedure for that task.
+
+\lead{Separating access from storage.}
+Theorem~\ref{t:exponent} separates the extra rates at a common
+linear budget. What happens if we optimize the two \emph{total}
+rates separately for one saved read? Can either decoder dispense
+with the logarithm in the numerator? The weaker task of returning one late parity already gives a
+converse. For example, the parity bound in~\cite{Focal}
+requires at least 1,506 summary bits at $n=4096$, $d=3$ and
+two reads. Recovery has the same lower bound because one can
+compute any requested parity from the recovered record.
+
+\lead{Computing and maintaining the summary.}
+Corollary~\ref{c:compute} charges for computing from scratch at
+fixed $d$. How much of the summary must change when one record
+bit flips? Which old bits must an updater read to decide what to
+change? Even a short circuit can have many outputs depending on
+one input. The proof of Theorem~\ref{t:save} uses no locality
+of the coloring.
+Can a single representation attain the best storage rate with
+both low decoding depth and few writes? A bound for a random
+choice of encoders would still leave deliberately designed
+encoders to be considered.
+
+\section*{Statement on AI use}
+The author supplied the main mathematical ideas. AI assisted with proofs, literature review, writing and computational checks.
+
+\small
+\begin{thebibliography}{99}
+\raggedright
+\bibitem{BC}
+J.~Brakensiek, Y.~Chen, M.~Cheraghchi, R.~Goyal, V.~Guruswami,
+A.~Putterman and Z.~Zhang. Explicit subspace evasive sets via
+subspace designs. \arxiv{2611.14909v1} (2026).
+\bibitem{BIR}
+M.~Brehm, Y.~Ishai and N.~Resch.
+Fast bounded-independence functions and their duals.
+\arxiv{2606.07009v1} (2026).
+\bibitem{BV}
+R.~Bruno and U.~Vaccaro. Twenty questions with small sets:
+optimal strategies, a one-bit approximation, and entropy bounds.
+\arxiv{2612.21837v1} (2026).
+\bibitem{BM}
+N.~H.~Bshouty and W.~Makhoul.
+\href{https://doi.org/10.4230/LIPIcs.ISAAC.2018.34}{On polynomial time
+constructions of minimum height decision tree}.
+\emph{ISAAC 2018}, LIPIcs \textbf{123} (2018), 34:1--34:12.
+\bibitem{DKKW}
+R.~dela Cruz, M.~Kiermaier, S.~Kurz and A.~Wassermann.
+\href{https://doi.org/10.3934/amc.2020130}{On the minimum number of minimal codewords}.
+\emph{Advances in Mathematics of Communications} \textbf{17} (2023), 333--341.
+\arxiv{1912.09804v1}.
+\bibitem{Froese}
+V.~Froese, R.~van Bevern, R.~Niedermeier and M.~Sorge.
+Exploiting hidden structure in selecting dimensions that
+distinguish vectors. \arxiv{1512.01150v2} (2015).
+\bibitem{Query}
+S.~Garg, S.~He, Y.~Li, P.~A.~Papakonstantinou and X.~Yang.
+Systematic data structure lower bounds via the query-with-sketch
+model. \arxiv{2609.18024v1} (2026).
+\bibitem{GGMT}
+W.~T.~Gowers, B.~Green, F.~Manners and T.~Tao.
+\href{https://annals.math.princeton.edu/2025/201-2/p05}{On a conjecture of Marton}.
+\emph{Annals of Mathematics} \textbf{201} (2025), 515--549.
+\arxiv{2311.05762v2}.
+\bibitem{HW}
+J.~Huh and B.~Wang. Enumeration of points, lines, planes, etc.
+\arxiv{1609.05484} (2016).
+\bibitem{Katona}
+G.~Katona. \href{https://real.mtak.hu/21125/}{On separating systems of a finite set}.
+\emph{Journal of Combinatorial Theory} \textbf{1} (1966), 174--194.
+\bibitem{KPS}
+S.~Khanna, A.~L.~Putterman and M.~Sudan.
+Code sparsification and its applications. \arxiv{2311.00788v1} (2023).
+\bibitem{Langi}
+Z.~L\'angi, M.~Nasz\'odi, J.~Pach, G.~Tardos and G.~T\'oth.
+\href{https://doi.org/10.1016/j.jcta.2016.06.002}{Separation with restricted families of sets}.
+\emph{Journal of Combinatorial Theory, Series A} \textbf{144} (2016),
+292--305. \arxiv{1508.05504v1}.
+\bibitem{Liao}
+J.-J.~Liao. Improved exponent for Marton's conjecture in $\F^n$.
+\arxiv{2404.09639} (2024).
+\bibitem{RS}
+C.~Reiher and T.~Schoen.
+\href{https://doi.org/10.1007/s00493-024-00092-5}{Note on the theorem of Balog, Szemer\'edi, and Gowers}.
+\emph{Combinatorica} \textbf{44} (2024), 691--698.
+\arxiv{2308.10245v2}.
+\bibitem{Focal}
+J.~Ren. Improved exponential bounds for binary focal-free families.
+Zenodo preprint, 2026. \doi{10.5281/zenodo.25227794}.
+\bibitem{Replay}
+J.~Ren. \emph{Memory Bounds for Certifying Work under Free Reuse}.
+Unpublished manuscript, 2026.
+\bibitem{Common}
+J.~Ren. Optimal simultaneous separation with restricted binary questions.
+Zenodo preprint, 2026. \doi{10.5281/zenodo.25228397}.
+\bibitem{SY}
+Z.~Song and S.~Yue. An improvement to the upper bound for
+Marton's covering conjecture. \arxiv{2608.30336v2} (2026).
+\end{thebibliography}
+\end{document}

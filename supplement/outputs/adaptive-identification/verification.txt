@@ -1,0 +1,137 @@
+Lean (version 4.12.0, x86_64-w64-windows-gnu, commit dc2533473114, Release)
+Compiled Pub37Count
+Compiled Pub37Energy
+Compiled Pub37Paired
+Compiled Pub37Puncture
+Compiled Pub37Tree
+def Paired.zeros : {G X : Type} → Finset G → (G → X → Bool) → X → Finset G :=
+fun {G X} B e v => Finset.filter (fun g => e g v = false) B
+def Paired.agrees : {G X : Type} → Finset G → (G → X → Bool) → (G → G) → X → X → Prop :=
+fun {G X} B e twin x y => ∀ g ∈ B, twin g ∈ B → e g x = e g y
+def ReadTree.side : {X Q : Type} → (Q → X → Bool) → Finset X → Q → Bool → Finset X :=
+fun {X Q} e T g b => Finset.filter (fun x => e g x = b) T
+inductive ReadTree.Can : {X Q : Type} → (Q → X → Bool) → Finset X → ℕ → Prop
+number of parameters: 3
+constructors:
+ReadTree.Can.leaf : ∀ {X Q : Type} {e : Q → X → Bool} {T : Finset X} {n : ℕ}, T.card ≤ 1 → ReadTree.Can e T n
+ReadTree.Can.query : ∀ {X Q : Type} {e : Q → X → Bool} {T : Finset X} {n : ℕ} (g : Q),
+  (∀ (b : Bool), ReadTree.Can e (ReadTree.side e T g b) n) → ReadTree.Can e T (n + 1)
+Compiler-only unsafe placeholders outside proofs 6
+Theorem declarations including generated ones 38
+Transitive axioms ["propext","Classical.choice","Quot.sound"]
+ListCount.orientations {A : Type} [DecidableEq A] (U C : Finset A) (flip : A → A)
+  (h : ∀ a ∈ U, a ∈ C ∨ ∃ b ∈ C, flip b = a) : U.card ≤ 2 * C.card
+'ListCount.orientations' depends on axioms: [propext, Classical.choice, Quot.sound]
+ListCount.alphabet {A X : Type} [DecidableEq A] [Fintype A] (n K : ℕ) (S : Finset X) (word : X → Fin n → A)
+  (enc : Set.InjOn word ↑S) (bound : ∀ x ∈ S, (Finset.image (word x) Finset.univ).card ≤ K) :
+  S.card ≤ 2 ^ Fintype.card A * K ^ n
+'ListCount.alphabet' depends on axioms: [propext, Classical.choice, Quot.sound]
+ListCount.avoid {X I : Type} [Fintype X] (events : Finset I) (bad : I → Finset X)
+  (small : ∑ i ∈ events, (bad i).card < Fintype.card X) : ∃ x, ∀ i ∈ events, x ∉ bad i
+'ListCount.avoid' depends on axioms: [propext, Classical.choice, Quot.sound]
+ListCount.cost (p D d b c t : ℝ) (hp : p ≤ 1) (hd : D ≤ d) : t + c + D - d + b - 1 - p * D ≤ t + c + b - 1 - p * d
+'ListCount.cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+ListCount.quadratic (R L r u t T k ν m a : ℝ) (hR : 0 < R) (hL : 0 < L) (ht : T ≤ t) (hT : 2 < T) (hk : 0 < k)
+  (hν : 0 ≤ ν) (rate : 4 * R * L + 4 * k ≤ ν * (T - 2) * k) (many : t ≤ 2 * R * r) (size : t ≤ 2 * u)
+  (color : ν * (u - 1) ≤ a) (bases : r * (a - 2) ≤ L * m) : t * t ≤ T * k * m
+'ListCount.quadratic' depends on axioms: [propext, Classical.choice, Quot.sound]
+Energy.large {G : Type} (S : Finset G) (q s : G → ℝ) (A : ℝ) (pos : 0 < A) (slope : ∀ g ∈ S, A * s g ≤ 16 * q g)
+  (low : Finset G) (mem : ∀ (g : G), g ∈ low ↔ g ∈ S ∧ 2048 * q g < ↑S.card)
+  (patterns : S.card ≤ 2 * low.card → ∃ u, ↑low.card ≤ A * u ∧ ∃ g ∈ low, u ≤ 64 * s g) : 2 * low.card < S.card
+'Energy.large' depends on axioms: [propext, Classical.choice, Quot.sound]
+Energy.energy {G : Type} [DecidableEq G] (S low : Finset G) (q : G → ℝ)
+  (mem : ∀ (g : G), g ∈ low ↔ g ∈ S ∧ 2048 * q g < ↑S.card) (few : 2 * low.card < S.card) :
+  ↑S.card ^ 3 ≤ 2 * 2048 ^ 2 * ∑ g ∈ S, q g ^ 2
+'Energy.energy' depends on axioms: [propext, Classical.choice, Quot.sound]
+Energy.repeated {I J : Type} (rows : Finset I) (cols : Finset J) (L h m : ℝ) (pos : 0 ≤ L) (nonempty : 0 < ↑cols.card)
+  (cost : I → J → ℝ) (code : ∀ i ∈ rows, ↑cols.card * (h - 2) ≤ L * ∑ j ∈ cols, cost i j)
+  (budget : ∀ j ∈ cols, ∑ i ∈ rows, cost i j ≤ m) : ↑rows.card * (h - 2) ≤ L * m
+'Energy.repeated' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paired.choose_lift {G X : Type} [Fintype X] (B : Finset G) (e : G → X → Bool) (twin : G → G) (a : X) :
+  ∃ v,
+    Paired.agrees B e twin v a ∧
+      ∀ (w : X), Paired.agrees B e twin w a → (Paired.zeros B e w).card ≤ (Paired.zeros B e v).card
+'Paired.choose_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paired.annihilator {G X : Type} [Add X] [Zero X] (B : Finset G) (e : G → X → Bool) (f : G) (twin : G → G)
+  (add : ∀ (g : G) (x y : X), e g (x + y) = xor (e g x) (e g y))
+  (pair : ∀ (g : G) (x : X), e (twin g) x = xor (e g x) (e f x)) (sep : ∀ (x : X), (∀ g ∈ B, e g x = false) → x = 0)
+  (v : X) (one : e f v = true)
+  (best : ∀ (w : X), Paired.agrees B e twin w v → (Paired.zeros B e w).card ≤ (Paired.zeros B e v).card) (u : X)
+  (fu : e f u = false) (kill : ∀ g ∈ Paired.zeros B e v, e g u = false) : u = 0
+'Paired.annihilator' depends on axioms: [propext, Quot.sound]
+Paired.injects {G Y : Type} [AddCommGroup Y] (B : Finset G) (e : G → Y → Bool) (f : G)
+  (add : ∀ (g : G) (x y : Y), e g (x + y) = xor (e g x) (e g y)) (v : Y) (one : e f v = true)
+  (two : ∀ (x : Y), x + x = 0) (ann : ∀ (u : Y), e f u = false → (∀ g ∈ Paired.zeros B e v, e g u = false) → u = 0)
+  (x y : Y) (miss : x + y ≠ v) (h : ∀ g ∈ Paired.zeros B e v, e g x = e g y) : x = y
+'Paired.injects' depends on axioms: [propext, Quot.sound]
+Paired.lift_ratio (j z M : ℕ) (h : 2 * z * ((2 * j + 3) * (j + 1)) ≤ M * ((2 * j + 1) * (j + 2))) :
+  2 * ((j + 1) * (2 * (j + 1) + 1)) * z + M ≤ (j + 1) * (2 * (j + 1) + 1) * M
+'Paired.lift_ratio' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paired.crossing {P : Type} [DecidableEq P] (U A C : Finset P) (diff : P → P → P) (M e : ℕ) (he : 1 ≤ e) (pos : 0 < M)
+  (z : P → ℕ) (cap : ∀ p ∈ U, z p ≤ M) (mean : M * U.card ≤ 2 * ∑ p ∈ U, z p)
+  (small : ∀ p ∈ U, p ∉ Finset.image (fun x => diff x.1 x.2) (A ×ˢ C) → 2 * e * z p + M ≤ e * M) :
+  2 * U.card ≤ e * (A.card + C.card) ^ 2
+'Paired.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paired.best_mean {G X P : Type} (U : Finset P) (L : P → Finset X) (B : Finset G) (a : G → X → Bool) (v : P → X) (s : ℕ)
+  (pos : 0 < s) (size : ∀ p ∈ U, (L p).card = s)
+  (best : ∀ p ∈ U, ∀ w ∈ L p, (Paired.zeros B a w).card ≤ (Paired.zeros B a (v p)).card)
+  (avg : B.card * U.card * s = 2 * ∑ p ∈ U, ∑ w ∈ L p, (Paired.zeros B a w).card) :
+  B.card * U.card ≤ 2 * ∑ p ∈ U, (Paired.zeros B a (v p)).card
+'Paired.best_mean' depends on axioms: [propext, Classical.choice, Quot.sound]
+Paired.pair_count {G P : Type} [DecidableEq G] [DecidableEq P] (B : Finset G) (π : G → P) (twin : G → G)
+  (ne : ∀ (g : G), g ≠ twin g) (fiber : ∀ (g h : G), π h = π g ↔ h = g ∨ h = twin g) :
+  2 * (Finset.image π B).card + (Finset.filter (fun g => twin g ∈ B) B).card = 2 * B.card
+'Paired.pair_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+Puncture.kernel {I : Type} [DecidableEq I] {V : Finset (Finset I)} {x : Finset I} (zero : ∅ ∈ V)
+  (hx : Puncture.minimal V x) : Finset.filter (fun y => y \ x = ∅) V = {∅, x}
+'Puncture.kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+Puncture.preserve {I : Type} [DecidableEq I] {V S : Finset (Finset I)} {x : Finset I} (hx : Puncture.minimal V x)
+  (absent : x ∉ S) (sub : S ⊆ V) (hz : ∅ ∉ S) :
+  let S' := Finset.image (fun y => y \ x) S;
+  ∅ ∉ S' ∧ ∀ (A : Finset I), (∀ y ∈ S', ∃ i ∈ y, i ∈ A) → ∀ y ∈ S, ∃ i ∈ y, i ∈ A
+'Puncture.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+Puncture.decompose {I : Type} [DecidableEq I] (V S : Finset (Finset I)) (k : ℕ)
+  (diff : ∀ a ∈ V, ∀ b ∈ V, b ⊆ a → a \ b ∈ V) (stop : ∀ (z : Finset I), Puncture.minimal V z → z.card ≤ k → z ∈ S)
+  (y : Finset I) (hy : y ∈ V) (small : y.card ≤ k) :
+  ∃ A ⊆ S, ∀ (i : I), (Finset.filter (fun z => i ∈ z) A).card = if i ∈ y then 1 else 0
+'Puncture.decompose' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.restrict {X Q : Type} {e : Q → X → Bool} {T S : Finset X} {n : ℕ} (h : ReadTree.Can e T n) (sub : S ⊆ T) :
+  ReadTree.Can e S n
+'ReadTree.restrict' depends on axioms: [propext, Quot.sound]
+ReadTree.hard_child {X Q : Type} {e : Q → X → Bool} {T : Finset X} {n : ℕ} (h : ¬ReadTree.Can e T (n + 1)) (g : Q) :
+  ∃ b, ¬ReadTree.Can e (ReadTree.side e T g b) n
+'ReadTree.hard_child' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.basis {X Q : Type} (e : Q → X → Bool) (T : Finset X) (qs : List Q)
+  (sep : ∀ x ∈ T, ∀ y ∈ T, (∀ q ∈ qs, e q x = e q y) → x = y) : ReadTree.Can e T qs.length
+'ReadTree.basis' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.pad {X Q : Type} {e : Q → X → Bool} {T : Finset X} {n : ℕ} (h : ReadTree.Can e T n) (k : ℕ) :
+  ReadTree.Can e T (k + n)
+'ReadTree.pad' depends on axioms: [propext, Quot.sound]
+ReadTree.project {X Y Q R : Type} (e : Q → X → Bool) (d : R → Y → Bool) (π : X → Y) (lift : R → Q) (rest : List Q)
+  {U : Finset Y} {n : ℕ} (tree : ReadTree.Can d U n) (T : Finset X) (hits : ∀ x ∈ T, π x ∈ U)
+  (answers : ∀ (g : R) (x : X), e (lift g) x = d g (π x))
+  (sep : ∀ x ∈ T, ∀ y ∈ T, π x = π y → (∀ q ∈ rest, e q x = e q y) → x = y) : ReadTree.Can e T (n + rest.length)
+'ReadTree.project' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.separates {X Q : Type} (e : Q → X → Bool) (T : Finset X) (n : ℕ) (count : T.card ≤ n + 1)
+  (sep : ∀ x ∈ T, ∀ y ∈ T, x ≠ y → ∃ g, e g x ≠ e g y) : ReadTree.Can e T n
+'ReadTree.separates' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.reciprocal {i t s K : ℕ} (big : 0 < t) (budget : i * t ≤ K) (drop : t * t + K * s ≤ K * t) : (i + 1) * s ≤ K
+'ReadTree.reciprocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.greedy {X Q : Type} (e : Q → X → Bool) (S : Finset X) (T k : ℕ) (pos : 1 ≤ T) (kp : 0 < k)
+  (sep : ∀ x ∈ S, ∀ y ∈ S, x ≠ y → ∃ g, e g x ≠ e g y)
+  (split :
+    ∀ U ⊆ S, T < U.card → ∃ g, ∀ (b : Bool), U.card * U.card + T * k * (ReadTree.side e U g b).card ≤ T * k * U.card) :
+  ReadTree.Can e S (k + (T - 1))
+'ReadTree.greedy' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.path {X Q : Type} {e : Q → X → Bool} {S : Finset X} {n : ℕ} (tree : ReadTree.Can e S n) (x : X) (hx : x ∈ S) :
+  ∃ F, F.card ≤ n ∧ ∀ y ∈ S, x ≠ y → ∃ q ∈ F, e q x ≠ e q y
+'ReadTree.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+ReadTree.blocks {X Q I : Type} [Fintype I] (addr : Q → I) (e : Q → X → Bool) (d : I → ℕ) (V : I → Finset X)
+  (size : ∀ (i : I), (V i).card = 2 ^ d i) (F : Finset Q) (W : X → X → Prop)
+  (sep : ∀ (x y : X), W x y → ∃ q ∈ F, e q x ≠ e q y)
+  (realize :
+    ∀ (i : I), ∀ u ∈ V i, ∀ v ∈ V i, u ≠ v → ∃ x y, W x y ∧ ∀ (q : Q), e q x ≠ e q y → addr q = i ∧ e q u ≠ e q v) :
+  ∑ i : I, d i ≤ F.card
+'ReadTree.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+Kernel replay passed for 38 theorems from 5 local modules.
+Checked finite decision trees, paired lifts, the frequency and energy bounds, alphabet counting, the block charge, greedy depth and support deletion. See README.md for assumptions and the remaining written arguments.
